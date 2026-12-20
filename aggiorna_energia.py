@@ -24,6 +24,8 @@ import xml.etree.ElementTree as ET
 
 import requests
 
+import proxy_it
+
 SITO = "https://www.ilportaleofferte.it"
 PAGINA_OPEN_DATA = SITO + "/portaleOfferte/it/open-data.page"
 BASE = SITO + "/portaleOfferte/resources/opendata/csv/"
@@ -50,62 +52,20 @@ FILE_ML = {
     "parametri_mercato_libero_G.csv": ("parametriML", "PO_Parametri_Mercato_Libero_G_{d}.csv"),
 }
 
-# Proxy pubblici italiani: il portale rifiuta i collegamenti dai server di GitHub (403). Il traffico verso il
-# portale e' HTTPS con verifica del certificato: il proxy fa solo da tunnel cifrato e non puo' leggere ne'
-# alterare i file. Stesso metodo usato per i portali che bloccano i collegamenti dall'estero.
-PROXY_IT = "https://raw.githubusercontent.com/proxyscrape/free-proxy-list/main/proxies/countries/it/data.json"
-PROXY_IT_PROXIFLY = "https://cdn.jsdelivr.net/gh/proxifly/free-proxy-list@main/proxies/countries/IT/data.txt"
-PROXY_IT_LIVE = ("https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&proxy_format=protocolipport"
-                 "&format=text&country=it&timeout=10000")
-MAX_PROXY_DA_PROVARE = 80
-
+# Proxy pubblici italiani (proxy_it.py, come in notizie-portale): il portale rifiuta i collegamenti dai server di
+# GitHub (403), quindi si legge sempre tramite proxy e direttamente solo se nessun proxy risponde. Il traffico verso
+# il portale e' HTTPS con verifica del certificato: il proxy fa solo da tunnel cifrato e non puo' leggere ne'
+# alterare i file.
 sessione = requests.Session()
 sessione.headers.update(HEADERS)
 
 
-def raggiungibile(timeout=(6, 20)):
-    try:
-        r = sessione.get(PAGINA_OPEN_DATA, timeout=timeout)
-        return r.status_code == 200 and "open data" in r.text.lower()
-    except requests.RequestException:
-        return False
-
-
 def trova_proxy():
-    """Se il portale non risponde direttamente, prova i proxy pubblici italiani e tiene il primo che funziona."""
-    sessione.proxies = {}
-    if raggiungibile():
-        print("Portale raggiungibile direttamente", flush=True)
-        return True
-    elenco, visti = [], set()
-    for nome, url_elenco in (("proxifly", PROXY_IT_PROXIFLY), ("proxyscrape", PROXY_IT_LIVE)):
-        try:
-            for riga in requests.get(url_elenco, timeout=60).text.split():
-                proto, _, resto = riga.strip().partition("://")
-                ip, _, porta = resto.partition(":")
-                if ip and porta.isdigit():
-                    elenco.append({"protocol": proto, "ip": ip, "port": porta})
-        except requests.RequestException as e:
-            print(f"Elenco {nome} non disponibile: {e}", flush=True)
-    try:
-        statico = [p for p in requests.get(PROXY_IT, timeout=60).json() if p.get("country_code", "").upper() == "IT"]
-        statico.sort(key=lambda p: (-(p.get("uptime_percent") or 0), p.get("latency_ms") or 9999))
-        elenco = elenco + statico
-    except (requests.RequestException, ValueError) as e:
-        print(f"Elenco proxy su GitHub non disponibile: {e}", flush=True)
-    elenco = [p for p in elenco if (p["ip"], str(p["port"])) not in visti and not visti.add((p["ip"], str(p["port"])))]
-    print(f"{len(elenco)} proxy italiani nell'elenco, ne provo al massimo {MAX_PROXY_DA_PROVARE}", flush=True)
-    for p in elenco[:MAX_PROXY_DA_PROVARE]:
-        url = f"{p['protocol']}://{p['ip']}:{p['port']}"
-        if p["protocol"].startswith("socks"):
-            url = url.replace("socks5://", "socks5h://")
-        sessione.proxies = {"http": url, "https": url}
-        if raggiungibile():
-            print(f"Uso il proxy {url}", flush=True)
-            return True
-    sessione.proxies = {}
-    print("Nessun proxy italiano funzionante", flush=True)
-    return False
+    """Sceglie il primo proxy italiano da cui il portale risponde (scartando quello in uso, se si e' interrotto);
+    se nessun proxy arriva al portale prova la lettura diretta."""
+    proxy_it.scarta(proxy_it.buono())
+    return proxy_it.collega(sessione, PAGINA_OPEN_DATA, controllo=lambda r: "open data" in r.text.lower(),
+                            max_proxy=80, timeout=(6, 20))
 
 
 # ---------------------------------------------------------------- utilita'

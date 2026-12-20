@@ -31,6 +31,6 @@ Note:
 
 Il workflow gira ogni lunedi' (o a mano da Actions). Aggiorna i prezzi storici e la cartella `ultimo`, salva la fotografia dei mesi che mancano e ricalcola la sintesi. Un mese gia' salvato non viene piu' riscaricato. Il primo recupero dello storico avviene a blocchi di 100 mesi per corsa.
 
-Il portale rifiuta i collegamenti dai server di GitHub: se non risponde direttamente, lo script usa un proxy pubblico italiano preso dagli elenchi aperti di proxifly e proxyscrape. Il traffico verso il portale resta HTTPS con verifica del certificato, quindi il proxy non puo' leggere ne' modificare i file. Se nessun proxy funziona, l'aggiornamento riprova alla corsa successiva.
+Il portale rifiuta i collegamenti dai server di GitHub: lo script legge sempre tramite proxy pubblici italiani (elenchi di proxifly, proxyscrape, solproxy, ProxyGenerator e xyzs996, in `proxy_it.py`, come in notizie-portale), tiene il proxy che funziona e legge direttamente solo se nessun proxy risponde. Il traffico verso il portale resta HTTPS con verifica del certificato, quindi il proxy non puo' leggere ne' modificare i file. Se nessun proxy funziona, l'aggiornamento riprova alla corsa successiva.
 
 Fonte: ARERA - Acquirente Unico, [Portale Offerte](https://www.ilportaleofferte.it/portaleOfferte/it/open-data.page), open data.
