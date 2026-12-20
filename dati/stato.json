@@ -1220,7 +1220,7 @@
     }
   },
   "prezzi_storici": {
-    "scaricato": "2026-12-15",
+    "scaricato": "2026-12-20",
     "url": "https://www.ilportaleofferte.it/portaleOfferte/resources/cms/documents/0c916785cbc1c33483b3dee7fc53c7a5.csv"
   },
   "ultimo": {
@@ -1235,6 +1235,6 @@
       "parametri_mercato_libero_E.csv",
       "parametri_mercato_libero_G.csv"
     ],
-    "giorno": "2026-12-15"
+    "giorno": "2026-12-20"
   }
 }
